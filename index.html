@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>爆分工具</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial; background:#0f172a; color:#fff; padding:20px;}
+input,button { font-size:18px; padding:10px; margin:5px; border-radius:8px;}
+button{background:#22c55e;color:white;border:none;}
+.box{background:#1e293b;padding:15px;border-radius:10px;margin-top:15px;}
+</style>
+</head>
+<body>
+
+<h2>🎮 爆分攻略工具</h2>
+
+<input type="number" id="m" placeholder="輸入倍率">
+<button onclick="add()">加入</button>
+<button onclick="reset()">重置</button>
+
+<div class="box">
+<div id="status"></div>
+<div id="trend"></div>
+<div id="prob"></div>
+<div id="advice"></div>
+</div>
+
+<canvas id="chart"></canvas>
+
+<script>
+let h = JSON.parse(localStorage.getItem("h")) || [];
+
+function add(){
+ let v=parseFloat(document.getElementById("m").value);
+ if(isNaN(v))return;
+ h.push(v);
+ localStorage.setItem("h",JSON.stringify(h));
+ run();
+}
+
+function reset(){
+ h=[]; localStorage.clear(); run();
+}
+
+function AI(h){
+ let r20=h.slice(-20), r50=h.slice(-50), r10=h.slice(-10);
+
+ let avg=r20.reduce((a,b)=>a+b,0)/r20.length||0;
+ let high=r20.filter(x=>x>=3).length;
+ let boom=r50.filter(x=>x>=10).length;
+ let rising=r10.filter(x=>x>2).length;
+
+ let s=0;
+ if(avg>2)s+=25;
+ if(high>=6)s+=25;
+ if(boom<=2)s+=15;
+ if(boom>=5)s-=10;
+ if(rising>=6)s+=20;
+ if(rising<=3)s-=10;
+
+ return Math.max(0,Math.min(100,s));
+}
+
+function run(){
+ if(h.length<5)return;
+
+ let score=AI(h);
+
+ let trend = score>=70?"📈 上升":"📉 下降";
+ let prob = (h.slice(-50).filter(x=>x>=10).length / 50 *100)||0;
+
+ let advice="";
+ if(score>=80) advice="🔥 強烈進場（小注）";
+ else if(score>=60) advice="⚠️ 試單";
+ else if(score>=40) advice="👀 觀察";
+ else advice="❌ 不玩";
+
+ document.getElementById("status").innerText="AI評分："+score;
+ document.getElementById("trend").innerText="趨勢："+trend;
+ document.getElementById("prob").innerText="爆分率："+prob.toFixed(1)+"%";
+ document.getElementById("advice").innerText="策略："+advice;
+
+ draw();
+}
+
+let chart;
+function draw(){
+ let ctx=document.getElementById("chart");
+ if(chart) chart.destroy();
+ chart=new Chart(ctx,{
+ type:"line",
+ data:{
+ labels:h.map((_,i)=>i+1),
+ datasets:[{label:"倍率",data:h}]
+ }
+ });
+}
+
+run();
+</script>
+
+</body>
+</html>
